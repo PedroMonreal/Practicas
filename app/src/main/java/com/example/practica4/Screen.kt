@@ -393,6 +393,7 @@ fun TeamDetailScreen(navController: NavController, teamName: String?) {
             ) {
                 LazyColumn(
                     modifier = Modifier
+
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
