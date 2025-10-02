@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
 
                         composable(Routes.TEAM_DETAIL) { backStackEntry ->
                             val teamName = backStackEntry.arguments?.getString("teamName")
-                            TeamDetailScreen(teamName)
+                            TeamDetailScreen(navController,teamName)
                         }
                     }
                 }

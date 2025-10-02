@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -150,53 +155,6 @@ fun ConferenceSelectorScreen(navController: NavController) {
     }
 }
 
-// TeamListScreen Composable (Colores Dinámicos de Conferencia)
-@Composable
-fun TeamListScreen(navController: NavController, conference: String?) {
-
-    val equiposFiltrados = DataEquipos.equipos.filter { it.conferencia == conference }
-    val conferenceColor = DataEquipos.getConferenceColor(conference)
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "Equipos de la Conferencia ${conference ?: "..."}",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            textAlign = TextAlign.Center,
-            color = conferenceColor
-        )
-
-        Divider(color = conferenceColor, thickness = 2.dp)
-
-        LazyColumn(contentPadding = PaddingValues(16.dp)) {
-            items(equiposFiltrados) { equipo ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp)
-                        .clickable {
-                            val encodedName = URLEncoder.encode(equipo.nombre, StandardCharsets.UTF_8.toString())
-                            navController.navigate("teamdetail/$encodedName")
-                        },
-                    border = BorderStroke(2.dp, conferenceColor), // Borde Temático
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = equipo.imageId),
-                            contentDescription = "Logo de ${equipo.nombre}",
-                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp))
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(text = equipo.nombre, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun ImageGalleryRow(images: List<Int>, teamColor: Color) {
     if (images.isEmpty()) return // No muestra nada si no hay imágenes
@@ -227,22 +185,106 @@ fun ImageGalleryRow(images: List<Int>, teamColor: Color) {
     }
 }
 
-// --- D. TeamDetailScreen Composable (Colores Dinámicos de Equipo) ---
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TeamDetailScreen(teamName: String?) {
-    val decodedTeamName = teamName?.let { URLDecoder.decode(it, StandardCharsets.UTF_8.toString()) }
-    val equipo = DataEquipos.equipos.find { it.nombre == decodedTeamName }
+fun TeamListScreen(navController: NavController, conference: String?) {
+    val equiposFiltrados = DataEquipos.equipos.filter { it.conferencia == conference }
+    val conferenceColor = DataEquipos.getConferenceColor(conference)
 
-    if (equipo == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Equipo no encontrado", fontSize = 24.sp, color = Color.Red)
+    Scaffold(
+        // Eliminamos el TopAppBar
+
+        // Botón Flotante para regresar al selector de conferencia
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    // Acción de Navegación Segura: Regresar al selector y borrar pila
+                    navController.navigate(Routes.CONFERENCE_SELECTOR) {
+                        popUpTo(Routes.CONFERENCE_SELECTOR) { inclusive = true }
+                    }
+                },
+                containerColor = conferenceColor, // Color del FAB según la conferencia
+                shape = CircleShape
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowBack,
+                    contentDescription = "Regresar a la selección",
+                    tint = Color.White
+                )
+            }
+        },
+    ) { paddingValues ->
+
+        // Contenido Principal
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
+                // Usamos el padding vertical del Scaffold
+                .padding(paddingValues)
+        ) {
+            // Título de la lista (ahora un simple Text, sin TopAppBar)
+            Text(
+                text = "Equipos de la Conferencia ${conference ?: "..."}",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                textAlign = TextAlign.Center,
+                color = conferenceColor
+            )
+            Divider(color = conferenceColor, thickness = 2.dp)
+
+            // LazyColumn (la lista de equipos)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(vertical = 8.dp)
+            ) {
+                items(equiposFiltrados) { equipo ->
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
+                            .clickable {
+                                val encodedName = URLEncoder.encode(equipo.nombre, StandardCharsets.UTF_8.toString())
+                                navController.navigate("teamdetail/$encodedName")
+                            },
+                        border = BorderStroke(2.dp, conferenceColor),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Image(
+                                painter = painterResource(id = equipo.imageId),
+                                contentDescription = "Logo de ${equipo.nombre}",
+                                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp))
+                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+                            Text(
+                                text = equipo.nombre,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.Black
+                            )
+                        }
+                    }
+                }
+            }
         }
-        return
     }
+}
 
-    val teamColor = equipo.primaryColor // Color principal del equipo
-    // 1. Crear un color de fondo muy suave (10% de opacidad)
+@Composable
+fun TeamDetailScreen(navController: NavController, teamName: String?) {
+    val decodedTeamName = teamName?.let { URLDecoder.decode(it, StandardCharsets.UTF_8.toString()) }
+    val equipo = DataEquipos.equipos.find { it.nombre == decodedTeamName } ?: return
+
+    val teamColor = equipo.primaryColor
     val backgroundColor = teamColor.copy(alpha = 0.1f)
+    val configuration = LocalConfiguration.current
 
     @Composable
     fun DetailItem(label: String, value: String) {
@@ -260,61 +302,120 @@ fun TeamDetailScreen(teamName: String?) {
         Divider(color = Color.LightGray, thickness = 1.dp)
     }
 
-    // 2. Aplicar el color de fondo a todo el Composable principal
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor) // Fondo temático del equipo
-            .padding(16.dp)
-    ) {
+    // Función de galería (DEBE ESTAR DEFINIDA EN SCREENS.KT)
+    @Composable
+    fun ImageGalleryRow(images: List<Int>, teamColor: Color) {
+        if (images.isEmpty()) return
 
-        Image(
-            painter = painterResource(id = equipo.imageId),
-            contentDescription = "Logo de ${equipo.nombre}",
+        LazyRow(
             modifier = Modifier
-                .size(150.dp)
-                .align(Alignment.CenterHorizontally)
-                .padding(bottom = 24.dp)
-        )
-
-        Text(
-            text = equipo.nombre,
-            fontSize = 32.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = teamColor,
-            modifier = Modifier
-                .padding(bottom = 16.dp)
-                .align(Alignment.CenterHorizontally)
-        )
-
-        ImageGalleryRow(images = equipo.galeria, teamColor = teamColor)
-
-        // Contenedor para la información que permite desplazamiento
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White), // Fondo Blanco
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp), // Sombreado (Elevación)
-            shape = RoundedCornerShape(12.dp) // Esquinas redondeadas suaves
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
         ) {
-            LazyColumn(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
-                item {
-                    DetailItem("Conferencia", equipo.conferencia)
-                    DetailItem("Ciudad / Sede", equipo.ciudad)
-                    DetailItem("Estadio", equipo.estadio)
-                    DetailItem("Información", equipo.informacion)
+            items(images) { imageId ->
+                Card(
+                    modifier = Modifier.size(width = 150.dp, height = 100.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(2.dp, teamColor)
+                ) {
+                    Image(
+                        painter = painterResource(id = imageId),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
+        }
+    }
 
-                    Text(
-                        text = "Datos Curiosos",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                        color = teamColor
-                    )
-                    Text(
-                        text = equipo.informacionAdicional,
-                        fontSize = 18.sp,
-                        color = Color.DarkGray
-                    )
+
+    // 1. Usamos Scaffold para alojar el FAB
+    Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { navController.popBackStack() }, // ACCIÓN DE REGRESO
+                containerColor = teamColor,
+                shape = CircleShape
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ArrowBack,
+                    contentDescription = "Regresar",
+                    tint = Color.White
+                )
+            }
+        },
+    ) { paddingValues ->
+        // Contenido principal de la pantalla
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(backgroundColor)
+                .padding(horizontal = 16.dp)
+                // Aplica el padding del Scaffold (incluyendo espacio para el FAB)
+                .padding(paddingValues),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+
+            // Logo y Nombre
+            Image(
+                painter = painterResource(id = equipo.imageId),
+                contentDescription = "Logo de ${equipo.nombre}",
+                modifier = Modifier
+                    .size(150.dp)
+                    .padding(bottom = 24.dp)
+            )
+
+            Text(
+                text = equipo.nombre,
+                fontSize = 32.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = teamColor,
+                modifier = Modifier.padding(bottom = 16.dp)
+            )
+
+            // Galería de Imágenes
+            ImageGalleryRow(images = equipo.galeria, teamColor = teamColor)
+
+            // Card Principal de Información
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Límite de altura para centrar el contenido y permitir el desplazamiento
+                    .heightIn(max = (configuration.screenHeightDp * 0.7f).dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    item {
+                        DetailItem("Conferencia", equipo.conferencia)
+                        DetailItem("Ciudad / Sede", equipo.ciudad)
+                        DetailItem("Estadio", equipo.estadio)
+                        DetailItem("Información", equipo.informacion)
+
+                        Text(
+                            text = "Datos Curiosos ",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+                            color = teamColor
+                        )
+                        Text(
+                            text = equipo.informacionAdicional,
+                            fontSize = 18.sp,
+                            color = Color.DarkGray,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                    }
                 }
             }
         }
