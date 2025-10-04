@@ -60,7 +60,6 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 
 }*/
 
-
 @Composable
 fun Saludo(name: String, modifier: Modifier){
     Column(
