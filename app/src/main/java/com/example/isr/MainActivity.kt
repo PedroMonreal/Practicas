@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
 import java.util.Locale
 
-
 val SatBluePrimary = Color(0xFF00569A)    // Azul oscuro principal
 val SatBlueAccent = Color(0xFF0096C7)       // Azul de acento (para botones y títulos)
 val BackgroundLight = Color(0xFFF9F9F9)    // Fondo claro
